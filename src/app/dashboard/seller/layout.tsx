@@ -66,6 +66,21 @@ export default function SellerDashboardLayout({ children }: { children: React.Re
   ];
 
   const getStorefrontUrl = (slug: string) => {
+    // If running in browser (client-side), build URL based on active domain
+    if (typeof window !== "undefined") {
+      const hostname = window.location.hostname;
+      const protocol = window.location.protocol;
+      
+      if (hostname.includes("localhost") || hostname.includes("lvh.me")) {
+        return `${protocol}//${slug}.lvh.me:3001`;
+      }
+      
+      if (hostname.endsWith(".the99cart.com") || hostname === "the99cart.com") {
+        return `${protocol}//${slug}.the99cart.com`;
+      }
+    }
+
+    // Server-side fallback or default config
     const baseUrl = process.env.NEXT_PUBLIC_STOREFRONT_URL || "http://localhost:3001";
     try {
       const url = new URL(baseUrl);
@@ -76,10 +91,13 @@ export default function SellerDashboardLayout({ children }: { children: React.Re
         if (host.startsWith("www.")) {
           host = host.substring(4);
         }
+        if (host.startsWith("live.")) {
+          host = host.substring(5);
+        }
         return `${url.protocol}//${slug}.${host}`;
       }
     } catch (e) {
-      return `http://${slug}.lvh.me:3001`;
+      return `https://${slug}.the99cart.com`;
     }
   };
 
