@@ -84,16 +84,6 @@ export default function SellerDashboardOverview() {
           <p className="text-muted text-sm">Here is how your store is performing today.</p>
         </div>
         <div className="flex gap-3 items-center">
-          {storeSlug && (
-            <a 
-              href={`${process.env.NEXT_PUBLIC_STOREFRONT_URL || "http://localhost:3000"}/store/${storeSlug}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 px-4.5 py-2 bg-secondary text-white font-black text-sm rounded-xl hover:opacity-95 transition-all shadow-md shadow-secondary/15 hover:scale-[1.02] active:scale-95 shrink-0"
-            >
-              <Store className="w-4 h-4" /> View My Store
-            </a>
-          )}
           <select className="px-4 py-2 rounded-xl border border-border bg-background text-sm font-medium focus:outline-none focus:border-primary">
             <option>Last 30 days</option>
             <option>This week</option>

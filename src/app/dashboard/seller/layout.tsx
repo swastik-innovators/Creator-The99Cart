@@ -65,6 +65,24 @@ export default function SellerDashboardLayout({ children }: { children: React.Re
     ]},
   ];
 
+  const getStorefrontUrl = (slug: string) => {
+    const baseUrl = process.env.NEXT_PUBLIC_STOREFRONT_URL || "http://localhost:3001";
+    try {
+      const url = new URL(baseUrl);
+      if (url.hostname === "localhost") {
+        return `${url.protocol}//${slug}.lvh.me:${url.port || "3001"}`;
+      } else {
+        let host = url.host;
+        if (host.startsWith("www.")) {
+          host = host.substring(4);
+        }
+        return `${url.protocol}//${slug}.${host}`;
+      }
+    } catch (e) {
+      return `http://${slug}.lvh.me:3001`;
+    }
+  };
+
   return (
     <div className="flex h-screen bg-light-bg overflow-hidden font-sans">
       {/* Sidebar */}
@@ -145,7 +163,7 @@ export default function SellerDashboardLayout({ children }: { children: React.Re
           <div className="flex items-center gap-2 sm:gap-4 shrink-0">
             {storeProfile?.store_slug && (
               <a 
-                href={`${process.env.NEXT_PUBLIC_STOREFRONT_URL || "http://localhost:3000"}/store/${storeProfile.store_slug}`}
+                href={getStorefrontUrl(storeProfile.store_slug)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hidden sm:flex items-center gap-2 px-4.5 py-2 rounded-xl bg-secondary/10 text-secondary font-black text-sm hover:bg-secondary/20 transition-all border border-secondary/20 hover:scale-[1.02] active:scale-95"
