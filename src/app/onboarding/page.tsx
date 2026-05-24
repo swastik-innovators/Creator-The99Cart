@@ -2,14 +2,14 @@
 
 import { useState, useEffect, Suspense } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   ArrowLeft, ArrowRight, Store, ShoppingBag, ShieldCheck, 
-  Upload, Check, CheckCircle2, AlertCircle, Info, Loader2, Sparkles
+  Upload, Check, CheckCircle2, AlertCircle, Info, Loader2, Sparkles,
+  Smartphone, Monitor, Eye, Layout
 } from "lucide-react";
 
-type StepType = 1 | 2 | 3 | 4 | 5;
+type StepType = 1 | 2 | 3 | 4 | 5 | 6;
 
 interface OnboardingData {
   storeName: string;
@@ -29,26 +29,25 @@ interface OnboardingData {
 const DEFAULT_DATA: OnboardingData = {
   storeName: "",
   storeSlug: "",
-  category: "Digital Products",
+  category: "Code & Templates",
   logo: null,
   banner: null,
   sellerType: "individual",
   phoneNumber: "",
-  country: "United States",
+  country: "India",
   city: "",
   businessName: "",
   productTypes: ["digital"],
-  expectedProducts: "1-10",
+  expectedProducts: "1–10",
 };
 
 const CATEGORIES = [
-  "Digital Products",
-  "Fashion & Apparel",
-  "Electronics",
-  "Home & Living",
-  "Beauty & Cosmetics",
-  "Books & Learning",
-  "Services & Consulting",
+  "Code & Templates",
+  "UI & Design Assets",
+  "AI & Automation",
+  "Digital Books & Guides",
+  "Audio & Video Tools",
+  "Professional Services",
   "Other"
 ];
 
@@ -60,7 +59,6 @@ function OnboardingContent() {
   const [data, setData] = useState<OnboardingData>(DEFAULT_DATA);
   const [slugChecking, setSlugChecking] = useState(false);
   const [slugAvailable, setSlugAvailable] = useState<boolean | null>(null);
-  const [completed, setCompleted] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadingBanner, setUploadingBanner] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,7 +83,7 @@ function OnboardingContent() {
     localStorage.setItem("the99cart_onboarding_draft", JSON.stringify(updated));
   };
 
-  // Auto slugify when store name changes (only if slug was empty or matched previous auto-generated slug)
+  // Auto slugify when store name changes
   const handleStoreNameChange = (name: string) => {
     const slugified = name
       .toLowerCase()
@@ -94,7 +92,6 @@ function OnboardingContent() {
       .replace(/[\s_-]+/g, "-") // Replace spaces/underscores with hyphens
       .replace(/^-+|-+$/g, ""); // Trim leading/trailing hyphens
 
-    // Update both, check slug availability
     updateData({ storeName: name, storeSlug: slugified });
     if (slugified.length >= 3) {
       checkSlugAvailability(slugified);
@@ -129,7 +126,7 @@ function OnboardingContent() {
     }
   };
 
-  // Mock Uploads
+  // Mock Uploads for Logo and Banner
   const handleImageUpload = async (type: "logo" | "banner") => {
     if (type === "logo") {
       setUploadingLogo(true);
@@ -139,7 +136,7 @@ function OnboardingContent() {
     } else {
       setUploadingBanner(true);
       await new Promise((resolve) => setTimeout(resolve, 1000));
-      updateData({ banner: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=400&auto=format&fit=crop" });
+      updateData({ banner: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=600&auto=format&fit=crop" });
       setUploadingBanner(false);
     }
   };
@@ -156,7 +153,7 @@ function OnboardingContent() {
     }
   };
 
-  // Complete onboarding and save to DB
+  // Complete onboarding and save to DB, transition to Step 6
   const handleFinish = async () => {
     setSaving(true);
     setError(null);
@@ -179,7 +176,7 @@ function OnboardingContent() {
           business_type: data.sellerType === "business" ? `Business: ${data.businessName}` : "Individual/Creator",
           profile_image: data.logo,
           banner_image: data.banner,
-          description: `Welcome to ${data.storeName}. We specialize in ${data.category} and digital templates.`
+          description: `Welcome to ${data.storeName}. We specialize in ${data.category} and high-quality digital templates.`
         })
       });
 
@@ -206,7 +203,7 @@ function OnboardingContent() {
       }
       
       localStorage.setItem("the99cart_checklist_completed", "0");
-      setCompleted(true);
+      setStep(6); // Go to Success Screen step
     } catch (err: any) {
       setError(err.message || "Onboarding failed. Please try again.");
     } finally {
@@ -215,105 +212,58 @@ function OnboardingContent() {
   };
 
   const nextStep = () => {
-    if (step < 5) setStep((step + 1) as StepType);
+    if (step < 6) setStep((step + 1) as StepType);
   };
 
   const prevStep = () => {
-    if (step > 1) setStep((step - 1) as StepType);
+    if (step > 1 && step < 6) setStep((step - 1) as StepType);
   };
 
-  // Progress Bar Width
-  const progressPercent = (step / 5) * 100;
-
-  if (completed) {
-    return (
-      <div className="flex min-h-[calc(100vh-64px)] items-center justify-center bg-background p-6">
-        <motion.div 
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="w-full max-w-lg bg-background border border-border rounded-3xl p-8 text-center shadow-2xl relative overflow-hidden"
-        >
-          <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-secondary to-primary" />
-          
-          <div className="w-20 h-20 rounded-full bg-secondary/10 text-secondary flex items-center justify-center mx-auto mb-6">
-            <Sparkles className="w-10 h-10 animate-pulse" />
-          </div>
-
-          <h2 className="text-3xl font-extrabold text-foreground mb-3 tracking-tight">Your store is ready! 🎉</h2>
-          <p className="text-muted text-sm mb-6 max-w-md mx-auto">
-            Congratulations! Your custom digital storefront **{data.storeName}** has been successfully provisioned.
-          </p>
-
-          <div className="p-4 bg-light-bg border border-border rounded-2xl mb-8 flex flex-col items-center">
-            <span className="text-xs font-bold text-muted uppercase tracking-wider mb-1">Your Store Subdomain URL</span>
-            <a 
-              href={`http://${data.storeSlug}.the99cart.com`} 
-              target="_blank" 
-              rel="noreferrer"
-              className="text-lg font-black text-secondary hover:underline break-all"
-            >
-              {data.storeSlug}.the99cart.com
-            </a>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <button 
-              onClick={() => router.push("/dashboard/seller")}
-              className="h-13 bg-secondary text-white font-bold rounded-xl hover:bg-secondary/90 shadow-lg shadow-secondary/25 transition-all flex items-center justify-center gap-2"
-            >
-              Go to Dashboard <ArrowRight className="w-4 h-4" />
-            </button>
-            <a 
-              href={`/store/${data.storeSlug}`}
-              className="h-13 border border-border text-foreground font-bold rounded-xl hover:bg-light-bg transition-all flex items-center justify-center"
-            >
-              Visit Store
-            </a>
-          </div>
-        </motion.div>
-      </div>
-    );
-  }
+  const progressPercent = (step / 6) * 100;
 
   return (
-    <div className="min-h-[calc(100vh-64px)] bg-background flex flex-col justify-between">
-      
-      {/* ─── Header & Progress ─── */}
-      <div className="w-full border-b border-border bg-background sticky top-0 z-50">
+    <div className="min-h-[calc(100vh-64px)] bg-slate-950 text-slate-100 flex flex-col justify-between relative overflow-hidden font-sans">
+      {/* Background gradients */}
+      <div className="absolute top-[-20%] left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-gradient-to-r from-primary/20 via-secondary/15 to-purple-500/10 blur-[150px] rounded-full pointer-events-none" />
+
+      {/* Header & Progress Bar */}
+      <div className="w-full border-b border-slate-800/60 bg-slate-900/40 backdrop-blur-md sticky top-0 z-50">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            {step > 1 && (
+            {step > 1 && step < 6 && (
               <button 
                 onClick={prevStep}
-                className="w-10 h-10 border border-border rounded-xl flex items-center justify-center hover:bg-light-bg text-muted hover:text-foreground transition-all"
+                className="w-10 h-10 border border-slate-800 rounded-xl flex items-center justify-center hover:bg-slate-800 text-slate-400 hover:text-slate-100 transition-all"
               >
                 <ArrowLeft className="w-4 h-4" />
               </button>
             )}
             <div>
-              <span className="text-xs font-black text-secondary uppercase tracking-widest">Seller Onboarding</span>
-              <h1 className="text-sm font-bold text-foreground">Set up your brand</h1>
+              <span className="text-xs font-black text-secondary uppercase tracking-widest bg-gradient-to-r from-secondary to-primary bg-clip-text text-transparent">The99Cart Operating System</span>
+              <h1 className="text-sm font-bold text-slate-300">Seller Onboarding Wizard</h1>
             </div>
           </div>
           
-          <div className="text-right">
-            <span className="text-xs font-bold text-muted">Step {step} of 5</span>
-            <p className="text-xs font-black text-foreground">{Math.round(progressPercent)}% Completed</p>
-          </div>
+          {step < 6 && (
+            <div className="text-right">
+              <span className="text-xs font-bold text-slate-500">Step {step} of 6</span>
+              <p className="text-xs font-black text-slate-300">{Math.round(progressPercent)}% Completed</p>
+            </div>
+          )}
         </div>
         
         {/* Progress Bar */}
-        <div className="w-full h-1 bg-border relative">
+        <div className="w-full h-1 bg-slate-900 relative">
           <motion.div 
-            className="absolute left-0 top-0 h-full bg-secondary"
+            className="absolute left-0 top-0 h-full bg-gradient-to-r from-secondary to-primary"
             animate={{ width: `${progressPercent}%` }}
             transition={{ duration: 0.3 }}
           />
         </div>
       </div>
 
-      {/* ─── Main Onboarding Card ─── */}
-      <div className="flex-1 flex items-center justify-center p-6 sm:p-12">
+      {/* Main Form Area */}
+      <div className="flex-1 flex items-center justify-center p-6 sm:p-12 z-10">
         <div className="w-full max-w-xl">
           <AnimatePresence mode="wait">
             <motion.div
@@ -322,54 +272,56 @@ function OnboardingContent() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -15 }}
               transition={{ duration: 0.25 }}
-              className="bg-background border border-border rounded-3xl p-6 sm:p-8 shadow-xl"
+              className="bg-slate-900/60 border border-slate-800/80 backdrop-blur-xl rounded-[32px] p-6 sm:p-8 shadow-2xl relative overflow-hidden"
             >
+              <div className="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-secondary to-primary" />
+
               {/* ─── STEP 1: Welcome Screen ─── */}
               {step === 1 && (
                 <div className="space-y-6 text-center py-6">
-                  <div className="w-16 h-16 rounded-2xl bg-secondary/10 text-secondary flex items-center justify-center mx-auto mb-2">
-                    <Store className="w-8 h-8" />
+                  <div className="w-18 h-18 rounded-2xl bg-gradient-to-br from-secondary/20 to-primary/10 text-secondary border border-secondary/25 flex items-center justify-center mx-auto mb-2 shadow-lg shadow-secondary/10">
+                    <Store className="w-9 h-9" />
                   </div>
                   <div className="space-y-2">
-                    <h2 className="text-3xl font-extrabold text-foreground tracking-tight">Welcome to The99cart</h2>
-                    <p className="text-muted text-sm max-w-sm mx-auto">
-                      Let's set up your premium digital store and link your personal subdomain in under 2 minutes.
+                    <h2 className="text-3xl font-black text-white tracking-tight">Create your storefront</h2>
+                    <p className="text-slate-400 text-sm max-w-sm mx-auto leading-relaxed">
+                      Configure your shop settings, auto-generate a unique domain slug, and prepare to go live globally.
                     </p>
                   </div>
                   <button 
                     onClick={nextStep}
-                    className="w-full py-3.5 bg-secondary text-white font-bold rounded-xl hover:bg-secondary/90 shadow-lg shadow-secondary/25 transition-all flex items-center justify-center gap-2 mt-4"
+                    className="w-full py-4 bg-gradient-to-r from-secondary to-primary text-white font-bold rounded-2xl hover:opacity-95 shadow-xl shadow-secondary/20 transition-all flex items-center justify-center gap-2 mt-4 cursor-pointer"
                   >
                     Start Setup <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
               )}
 
-              {/* ─── STEP 2: Store Info ─── */}
+              {/* ─── STEP 2: Store Information ─── */}
               {step === 2 && (
                 <div className="space-y-5">
                   <div>
-                    <h2 className="text-2xl font-extrabold text-foreground mb-1 tracking-tight">Store Information</h2>
-                    <p className="text-muted text-xs">Configure your seller identity and storefront subdomain.</p>
+                    <h2 className="text-2xl font-black text-white mb-1 tracking-tight">Store Information</h2>
+                    <p className="text-slate-400 text-xs">Pick a name and configure your store subdomain.</p>
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-foreground">Store Name</label>
+                    <label className="text-xs font-bold text-slate-300">Store Name</label>
                     <input 
                       type="text" 
                       value={data.storeName}
                       onChange={(e) => handleStoreNameChange(e.target.value)}
-                      className="w-full px-4 py-3 rounded-xl border border-border bg-light-bg focus:outline-none focus:border-secondary focus:bg-background transition-all text-sm"
+                      className="w-full px-4 py-3.5 rounded-xl border border-slate-800 bg-slate-950 focus:outline-none focus:border-secondary transition-all text-sm text-slate-100 placeholder:text-slate-600"
                       placeholder="My Premium Assets"
                     />
                   </div>
 
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold text-foreground">Store URL Subdomain</label>
-                      {slugChecking && <span className="text-[10px] text-muted flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> Checking...</span>}
-                      {slugAvailable === true && <span className="text-[10px] font-bold text-success flex items-center gap-1"><Check className="w-3 h-3" /> Subdomain Available</span>}
-                      {slugAvailable === false && <span className="text-[10px] font-bold text-error flex items-center gap-1"><AlertCircle className="w-3 h-3" /> Reserved or Taken</span>}
+                      <label className="text-xs font-bold text-slate-300">Store URL Slug Preview</label>
+                      {slugChecking && <span className="text-[10px] text-slate-500 flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> Verifying...</span>}
+                      {slugAvailable === true && <span className="text-[10px] font-bold text-emerald-400 flex items-center gap-1"><Check className="w-3 h-3" /> Slug available</span>}
+                      {slugAvailable === false && <span className="text-[10px] font-bold text-rose-500 flex items-center gap-1"><AlertCircle className="w-3 h-3" /> Slug taken</span>}
                     </div>
                     <div className="flex items-center">
                       <input 
@@ -381,21 +333,21 @@ function OnboardingContent() {
                           if (val.length >= 3) checkSlugAvailability(val);
                           else setSlugAvailable(null);
                         }}
-                        className="flex-1 px-4 py-3 rounded-l-xl border-y border-l border-border bg-light-bg focus:outline-none focus:border-secondary focus:bg-background transition-all text-sm font-mono"
+                        className="flex-1 px-4 py-3.5 rounded-l-xl border-y border-l border-slate-800 bg-slate-950 focus:outline-none focus:border-secondary transition-all text-sm font-mono text-slate-100 placeholder:text-slate-700"
                         placeholder="my-shop"
                       />
-                      <span className="px-4 py-3 bg-light-bg border border-border rounded-r-xl text-xs font-bold text-muted">
+                      <span className="px-4 py-3.5 bg-slate-900 border border-slate-800 rounded-r-xl text-xs font-bold text-slate-400">
                         .the99cart.com
                       </span>
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-foreground">Primary Store Category</label>
+                    <label className="text-xs font-bold text-slate-300">Store Category</label>
                     <select 
                       value={data.category}
                       onChange={(e) => updateData({ category: e.target.value })}
-                      className="w-full px-4 py-3 rounded-xl border border-border bg-light-bg focus:outline-none focus:border-secondary focus:bg-background transition-all text-sm font-medium"
+                      className="w-full px-4 py-3.5 rounded-xl border border-slate-800 bg-slate-950 focus:outline-none focus:border-secondary transition-all text-sm text-slate-300 font-medium cursor-pointer"
                     >
                       {CATEGORIES.map((cat) => <option key={cat} value={cat}>{cat}</option>)}
                     </select>
@@ -403,11 +355,11 @@ function OnboardingContent() {
 
                   <div className="grid grid-cols-2 gap-4 pt-2">
                     <div className="space-y-2">
-                      <label className="text-xs font-bold text-foreground">Store Logo (Optional)</label>
+                      <label className="text-xs font-bold text-slate-300">Store Logo</label>
                       <button 
                         type="button"
                         onClick={() => handleImageUpload("logo")}
-                        className="w-full h-24 border border-dashed border-border rounded-2xl flex flex-col items-center justify-center hover:bg-light-bg transition-all gap-1 overflow-hidden relative"
+                        className="w-full h-24 border border-dashed border-slate-850 hover:border-secondary/50 rounded-2xl flex flex-col items-center justify-center hover:bg-slate-900/40 transition-all gap-1 overflow-hidden relative bg-slate-950/60 cursor-pointer"
                       >
                         {data.logo ? (
                           <img src={data.logo} alt="Logo" className="w-full h-full object-cover" />
@@ -415,19 +367,19 @@ function OnboardingContent() {
                           <Loader2 className="w-5 h-5 animate-spin text-secondary" />
                         ) : (
                           <>
-                            <Upload className="w-4 h-4 text-muted" />
-                            <span className="text-[10px] text-muted font-medium">Upload PNG/JPG</span>
+                            <Upload className="w-4 h-4 text-slate-500" />
+                            <span className="text-[10px] text-slate-500 font-bold">1:1 Image</span>
                           </>
                         )}
                       </button>
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-xs font-bold text-foreground">Store Banner (Optional)</label>
+                      <label className="text-xs font-bold text-slate-300">Store Banner</label>
                       <button 
                         type="button"
                         onClick={() => handleImageUpload("banner")}
-                        className="w-full h-24 border border-dashed border-border rounded-2xl flex flex-col items-center justify-center hover:bg-light-bg transition-all gap-1 overflow-hidden relative"
+                        className="w-full h-24 border border-dashed border-slate-855 hover:border-secondary/50 rounded-2xl flex flex-col items-center justify-center hover:bg-slate-900/40 transition-all gap-1 overflow-hidden relative bg-slate-950/60 cursor-pointer"
                       >
                         {data.banner ? (
                           <img src={data.banner} alt="Banner" className="w-full h-full object-cover" />
@@ -435,8 +387,8 @@ function OnboardingContent() {
                           <Loader2 className="w-5 h-5 animate-spin text-secondary" />
                         ) : (
                           <>
-                            <Upload className="w-4 h-4 text-muted" />
-                            <span className="text-[10px] text-muted font-medium">Upload PNG/JPG</span>
+                            <Upload className="w-4 h-4 text-slate-500" />
+                            <span className="text-[10px] text-slate-500 font-bold">Banner Cover</span>
                           </>
                         )}
                       </button>
@@ -446,9 +398,9 @@ function OnboardingContent() {
                   <button 
                     onClick={nextStep}
                     disabled={!data.storeName || slugAvailable !== true}
-                    className="w-full py-3.5 bg-secondary text-white font-bold rounded-xl hover:bg-secondary/90 shadow-lg shadow-secondary/25 transition-all flex items-center justify-center gap-2 mt-4 disabled:opacity-50"
+                    className="w-full py-3.5 bg-gradient-to-r from-secondary to-primary text-white font-bold rounded-xl hover:opacity-95 transition-all flex items-center justify-center gap-2 mt-4 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                   >
-                    Next Step <ArrowRight className="w-4 h-4" />
+                    Continue <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
               )}
@@ -457,20 +409,20 @@ function OnboardingContent() {
               {step === 3 && (
                 <div className="space-y-5">
                   <div>
-                    <h2 className="text-2xl font-extrabold text-foreground mb-1 tracking-tight">Business Details</h2>
-                    <p className="text-muted text-xs">Verify your seller account configuration.</p>
+                    <h2 className="text-2xl font-black text-white mb-1 tracking-tight">Business Details</h2>
+                    <p className="text-slate-400 text-xs">Verify your identification and contact details.</p>
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-foreground">Seller Classification</label>
+                    <label className="text-xs font-bold text-slate-300">Seller Classification</label>
                     <div className="grid grid-cols-2 gap-3">
                       <button 
                         type="button"
                         onClick={() => updateData({ sellerType: "individual" })}
-                        className={`py-3.5 px-4 rounded-xl border text-sm font-bold transition-all ${
+                        className={`py-3.5 px-4 rounded-xl border text-sm font-bold transition-all cursor-pointer ${
                           data.sellerType === "individual" 
-                            ? "border-secondary bg-secondary/5 text-secondary" 
-                            : "border-border hover:bg-light-bg text-muted"
+                            ? "border-secondary bg-secondary/10 text-secondary" 
+                            : "border-slate-800 hover:bg-slate-900/50 text-slate-400"
                         }`}
                       >
                         Individual / Creator
@@ -478,10 +430,10 @@ function OnboardingContent() {
                       <button 
                         type="button"
                         onClick={() => updateData({ sellerType: "business" })}
-                        className={`py-3.5 px-4 rounded-xl border text-sm font-bold transition-all ${
+                        className={`py-3.5 px-4 rounded-xl border text-sm font-bold transition-all cursor-pointer ${
                           data.sellerType === "business" 
-                            ? "border-secondary bg-secondary/5 text-secondary" 
-                            : "border-border hover:bg-light-bg text-muted"
+                            ? "border-secondary bg-secondary/10 text-secondary" 
+                            : "border-slate-800 hover:bg-slate-900/50 text-slate-400"
                         }`}
                       >
                         Registered Business
@@ -491,48 +443,48 @@ function OnboardingContent() {
 
                   {data.sellerType === "business" && (
                     <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="space-y-2">
-                      <label className="text-xs font-bold text-foreground">Business Name</label>
+                      <label className="text-xs font-bold text-slate-300">Business/Company Name</label>
                       <input 
                         type="text" 
                         value={data.businessName}
                         onChange={(e) => updateData({ businessName: e.target.value })}
-                        className="w-full px-4 py-3 rounded-xl border border-border bg-light-bg focus:outline-none focus:border-secondary focus:bg-background transition-all text-sm"
-                        placeholder="StudioX LLC"
+                        className="w-full px-4 py-3.5 rounded-xl border border-slate-800 bg-slate-950 focus:outline-none focus:border-secondary transition-all text-sm text-slate-100"
+                        placeholder="StudioX Inc."
                       />
                     </motion.div>
                   )}
 
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-foreground">Phone Number</label>
+                    <label className="text-xs font-bold text-slate-300">Phone Number</label>
                     <input 
                       type="tel" 
                       value={data.phoneNumber}
                       onChange={(e) => updateData({ phoneNumber: e.target.value })}
-                      className="w-full px-4 py-3 rounded-xl border border-border bg-light-bg focus:outline-none focus:border-secondary focus:bg-background transition-all text-sm"
-                      placeholder="+1 (555) 123-4567"
+                      className="w-full px-4 py-3.5 rounded-xl border border-slate-800 bg-slate-950 focus:outline-none focus:border-secondary transition-all text-sm text-slate-100"
+                      placeholder="+91 99999 88888"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <label className="text-xs font-bold text-foreground">Country</label>
+                      <label className="text-xs font-bold text-slate-300">Country</label>
                       <input 
                         type="text" 
                         value={data.country}
                         onChange={(e) => updateData({ country: e.target.value })}
-                        className="w-full px-4 py-3 rounded-xl border border-border bg-light-bg focus:outline-none focus:border-secondary focus:bg-background transition-all text-sm font-medium"
-                        placeholder="United States"
+                        className="w-full px-4 py-3.5 rounded-xl border border-slate-800 bg-slate-950 focus:outline-none focus:border-secondary transition-all text-sm text-slate-100"
+                        placeholder="India"
                       />
                     </div>
 
                     <div className="space-y-2">
-                      <label className="text-xs font-bold text-foreground">City</label>
+                      <label className="text-xs font-bold text-slate-300">City</label>
                       <input 
                         type="text" 
                         value={data.city}
                         onChange={(e) => updateData({ city: e.target.value })}
-                        className="w-full px-4 py-3 rounded-xl border border-border bg-light-bg focus:outline-none focus:border-secondary focus:bg-background transition-all text-sm"
-                        placeholder="New York"
+                        className="w-full px-4 py-3.5 rounded-xl border border-slate-800 bg-slate-950 focus:outline-none focus:border-secondary transition-all text-sm text-slate-100"
+                        placeholder="Mumbai"
                       />
                     </div>
                   </div>
@@ -540,9 +492,9 @@ function OnboardingContent() {
                   <button 
                     onClick={nextStep}
                     disabled={!data.phoneNumber || !data.city || (data.sellerType === "business" && !data.businessName)}
-                    className="w-full py-3.5 bg-secondary text-white font-bold rounded-xl hover:bg-secondary/90 shadow-lg shadow-secondary/25 transition-all flex items-center justify-center gap-2 mt-4 disabled:opacity-50"
+                    className="w-full py-3.5 bg-gradient-to-r from-secondary to-primary text-white font-bold rounded-xl hover:opacity-95 transition-all flex items-center justify-center gap-2 mt-4 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                   >
-                    Next Step <ArrowRight className="w-4 h-4" />
+                    Continue <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
               )}
@@ -551,17 +503,17 @@ function OnboardingContent() {
               {step === 4 && (
                 <div className="space-y-5">
                   <div>
-                    <h2 className="text-2xl font-extrabold text-foreground mb-1 tracking-tight">Store Preferences</h2>
-                    <p className="text-muted text-xs">Configure your inventory details.</p>
+                    <h2 className="text-2xl font-black text-white mb-1 tracking-tight">Selling Preferences</h2>
+                    <p className="text-slate-400 text-xs">Configure your digital inventory catalogs.</p>
                   </div>
 
                   <div className="space-y-2.5">
-                    <label className="text-xs font-bold text-foreground">What types of products do you want to sell?</label>
+                    <label className="text-xs font-bold text-slate-300">Select product catalog models:</label>
                     <div className="space-y-2">
                       {[
-                        { id: "digital", title: "Digital Downloads", desc: "UI kits, code, themes, eBooks, audio assets" },
-                        { id: "physical", title: "Physical Merchandise", desc: "Swag, shirts, gadgets, print-on-demand items" },
-                        { id: "services", title: "Professional Services", desc: "Design, custom development, setup work" }
+                        { id: "digital", title: "Digital Downloads", desc: "Software, ZIP codes, Figma, templates, books" },
+                        { id: "physical", title: "Physical Items", desc: "Custom hardware, prints, customized items" },
+                        { id: "services", title: "Consulting & Services", desc: "Setup, integration, design services" }
                       ].map((item) => {
                         const active = data.productTypes.includes(item.id);
                         return (
@@ -569,20 +521,20 @@ function OnboardingContent() {
                             key={item.id}
                             type="button"
                             onClick={() => toggleProductType(item.id)}
-                            className={`w-full p-4 rounded-xl border text-left flex items-start gap-3 transition-all ${
+                            className={`w-full p-4 rounded-xl border text-left flex items-start gap-3 transition-all cursor-pointer ${
                               active 
-                                ? "border-secondary bg-secondary/5 text-foreground" 
-                                : "border-border hover:bg-light-bg text-muted"
+                                ? "border-secondary bg-secondary/5 text-slate-100" 
+                                : "border-slate-800 hover:bg-slate-900/30 text-slate-400"
                             }`}
                           >
                             <div className={`w-5 h-5 rounded-md border flex items-center justify-center mt-0.5 shrink-0 ${
-                              active ? "border-secondary bg-secondary text-white" : "border-border bg-background"
+                              active ? "border-secondary bg-secondary text-white" : "border-slate-800 bg-slate-950"
                             }`}>
                               {active && <Check className="w-3.5 h-3.5" />}
                             </div>
                             <div>
-                              <p className="text-sm font-bold text-foreground">{item.title}</p>
-                              <p className="text-xs text-muted mt-0.5">{item.desc}</p>
+                              <p className="text-sm font-bold text-slate-200">{item.title}</p>
+                              <p className="text-xs text-slate-500 mt-0.5">{item.desc}</p>
                             </div>
                           </button>
                         );
@@ -591,19 +543,19 @@ function OnboardingContent() {
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-xs font-bold text-foreground">Expected number of listed products</label>
+                    <label className="text-xs font-bold text-slate-300">Expected catalog listings count:</label>
                     <div className="grid grid-cols-4 gap-2">
-                      {["1-10", "10-50", "50-100", "100+"].map((count) => {
+                      {["1–10", "10–50", "50–100", "100+"].map((count) => {
                         const active = data.expectedProducts === count;
                         return (
                           <button 
                             key={count}
                             type="button"
                             onClick={() => updateData({ expectedProducts: count })}
-                            className={`py-3 rounded-lg border text-xs font-bold transition-all text-center ${
+                            className={`py-3 rounded-xl border text-xs font-bold transition-all text-center cursor-pointer ${
                               active 
-                                ? "border-secondary bg-secondary/5 text-secondary" 
-                                : "border-border hover:bg-light-bg text-muted"
+                                ? "border-secondary bg-secondary/15 text-secondary" 
+                                : "border-slate-800 hover:bg-slate-900/30 text-slate-400"
                             }`}
                           >
                             {count}
@@ -615,65 +567,64 @@ function OnboardingContent() {
 
                   <button 
                     onClick={nextStep}
-                    className="w-full py-3.5 bg-secondary text-white font-bold rounded-xl hover:bg-secondary/90 shadow-lg shadow-secondary/25 transition-all flex items-center justify-center gap-2 mt-4"
+                    className="w-full py-3.5 bg-gradient-to-r from-secondary to-primary text-white font-bold rounded-xl hover:opacity-95 transition-all flex items-center justify-center gap-2 mt-4 cursor-pointer"
                   >
-                    Next Step <ArrowRight className="w-4 h-4" />
+                    Continue <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
               )}
 
-              {/* ─── STEP 5: Preview ─── */}
+              {/* ─── STEP 5: Store Preview ─── */}
               {step === 5 && (
                 <div className="space-y-5">
                   <div>
-                    <h2 className="text-2xl font-extrabold text-foreground mb-1 tracking-tight">Review & Deploy</h2>
-                    <p className="text-muted text-xs">Double check your storefront settings.</p>
+                    <h2 className="text-2xl font-black text-white mb-1 tracking-tight">Onboarding Preview</h2>
+                    <p className="text-slate-400 text-xs">Verify your subdomain settings before creation.</p>
                   </div>
 
-                  {/* Glassmorphic Storefront Summary Card */}
-                  <div className="bg-light-bg border border-border rounded-3xl p-5 relative overflow-hidden">
-                    <div className="absolute top-0 left-0 w-full h-1 bg-secondary" />
+                  <div className="bg-slate-950 border border-slate-850 rounded-2xl p-5 relative overflow-hidden shadow-inner">
+                    <div className="absolute top-0 left-0 w-full h-[3px] bg-gradient-to-r from-secondary to-primary" />
                     
                     {data.banner && (
-                      <div className="w-full h-24 rounded-2xl overflow-hidden mb-4">
-                        <img src={data.banner} alt="Store banner preview" className="w-full h-full object-cover" />
+                      <div className="w-full h-20 rounded-xl overflow-hidden mb-4 relative opacity-80">
+                        <img src={data.banner} alt="Banner" className="w-full h-full object-cover" />
                       </div>
                     )}
 
                     <div className="flex items-center gap-4">
-                      <div className="w-16 h-16 rounded-2xl border border-border bg-background flex items-center justify-center shrink-0 overflow-hidden">
+                      <div className="w-16 h-16 rounded-xl border border-slate-800 bg-slate-900 flex items-center justify-center shrink-0 overflow-hidden shadow-lg">
                         {data.logo ? (
                           <img src={data.logo} alt="Logo" className="w-full h-full object-cover" />
                         ) : (
-                          <Store className="w-8 h-8 text-muted" />
+                          <Store className="w-7 h-7 text-slate-500" />
                         )}
                       </div>
                       <div className="min-w-0">
-                        <h3 className="font-black text-lg text-foreground truncate">{data.storeName || "My Premium Assets"}</h3>
-                        <p className="text-xs font-black text-secondary tracking-wide">{data.storeSlug || "myshop"}.the99cart.com</p>
-                        <span className="inline-block px-2.5 py-0.5 bg-secondary/10 border border-secondary/20 text-secondary text-[10px] font-black uppercase tracking-wider rounded-full mt-1.5">
+                        <h3 className="font-bold text-base text-white truncate">{data.storeName || "My Store"}</h3>
+                        <p className="text-xs font-bold text-secondary truncate">{data.storeSlug || "slug"}.the99cart.com</p>
+                        <span className="inline-block px-2.5 py-0.5 bg-secondary/10 border border-secondary/25 text-secondary text-[9px] font-black uppercase tracking-wider rounded-full mt-1">
                           {data.category}
                         </span>
                       </div>
                     </div>
 
-                    <div className="mt-5 pt-4 border-t border-border/60 grid grid-cols-2 gap-4 text-xs">
+                    <div className="mt-5 pt-4 border-t border-slate-900 grid grid-cols-2 gap-4 text-xs">
                       <div>
-                        <span className="text-muted font-medium">Business Category</span>
-                        <p className="font-bold text-foreground mt-0.5 capitalize">{data.sellerType}</p>
+                        <span className="text-slate-500 font-bold">Category Scope</span>
+                        <p className="font-bold text-slate-300 mt-0.5 capitalize">{data.sellerType}</p>
                       </div>
                       <div>
-                        <span className="text-muted font-medium">Product Inventory</span>
-                        <p className="font-bold text-foreground mt-0.5 capitalize">{data.productTypes.join(", ")}</p>
+                        <span className="text-slate-500 font-bold">Product Catalogs</span>
+                        <p className="font-bold text-slate-300 mt-0.5 capitalize">{data.productTypes.join(", ")}</p>
                       </div>
                     </div>
                   </div>
 
                   {error && (
-                    <div className="p-4 bg-error/10 border border-error/25 rounded-2xl flex items-start gap-2.5 text-error text-xs font-semibold mt-2.5">
-                      <AlertCircle className="w-4 h-4 shrink-0 text-error mt-0.5" />
+                    <div className="p-4 bg-rose-500/10 border border-rose-500/25 rounded-2xl flex items-start gap-2.5 text-rose-400 text-xs font-semibold">
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-500" />
                       <div className="flex-1">
-                        <p className="font-bold">Onboarding Failed</p>
+                        <p className="font-bold">Deployment Issue</p>
                         <p className="font-medium mt-0.5 opacity-90">{error}</p>
                       </div>
                     </div>
@@ -682,18 +633,63 @@ function OnboardingContent() {
                   <button 
                     onClick={handleFinish}
                     disabled={saving}
-                    className="w-full py-3.5 bg-gradient-to-r from-secondary to-primary text-white font-bold rounded-xl hover:opacity-95 shadow-xl shadow-secondary/20 transition-all flex items-center justify-center gap-2 mt-4 disabled:opacity-50"
+                    className="w-full py-4 bg-gradient-to-r from-secondary to-primary text-white font-bold rounded-xl hover:opacity-95 shadow-xl shadow-secondary/25 transition-all flex items-center justify-center gap-2 mt-4 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                   >
                     {saving ? (
                       <>
-                        Deploying Store... <Loader2 className="w-4 h-4 animate-spin" />
+                        Provisioning Store... <Loader2 className="w-4 h-4 animate-spin text-white" />
                       </>
                     ) : (
                       <>
-                        Finish Setup <CheckCircle2 className="w-4 h-4" />
+                        Deploy Storefront <CheckCircle2 className="w-4 h-4" />
                       </>
                     )}
                   </button>
+                </div>
+              )}
+
+              {/* ─── STEP 6: Success Screen ─── */}
+              {step === 6 && (
+                <div className="space-y-6 text-center py-4">
+                  <div className="w-18 h-18 rounded-full bg-emerald-500/10 text-emerald-400 flex items-center justify-center mx-auto mb-2 border border-emerald-500/20 shadow-lg shadow-emerald-500/5">
+                    <Sparkles className="w-9 h-9 animate-pulse" />
+                  </div>
+
+                  <div className="space-y-2">
+                    <h2 className="text-3xl font-black text-white tracking-tight">Your store is live! 🚀</h2>
+                    <p className="text-slate-400 text-xs max-w-sm mx-auto leading-relaxed">
+                      Congratulations! Your digital operating storefront **{data.storeName}** has been successfully deployed.
+                    </p>
+                  </div>
+
+                  <div className="p-4 bg-slate-950 border border-slate-900 rounded-2xl flex flex-col items-center">
+                    <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">Store Domain</span>
+                    <a 
+                      href={`http://${data.storeSlug}.the99cart.com`} 
+                      target="_blank" 
+                      rel="noreferrer"
+                      className="text-base font-black text-secondary hover:underline break-all"
+                    >
+                      {data.storeSlug}.the99cart.com
+                    </a>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
+                    <button 
+                      onClick={() => router.push("/dashboard/seller")}
+                      className="h-13 bg-gradient-to-r from-secondary to-primary text-white font-bold rounded-xl hover:opacity-95 transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-secondary/10"
+                    >
+                      Go to Dashboard <ArrowRight className="w-4 h-4" />
+                    </button>
+                    <a 
+                      href={`/store/${data.storeSlug}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="h-13 border border-slate-800 text-slate-300 font-bold rounded-xl hover:bg-slate-900/40 transition-all flex items-center justify-center cursor-pointer"
+                    >
+                      Visit Store
+                    </a>
+                  </div>
                 </div>
               )}
             </motion.div>
@@ -701,26 +697,27 @@ function OnboardingContent() {
         </div>
       </div>
 
-      {/* ─── Footer Action ─── */}
-      <div className="w-full border-t border-border bg-background py-4">
-        <div className="max-w-4xl mx-auto px-4 flex justify-between items-center text-xs">
-          <span className="text-muted">Draft saved automatically</span>
-          <button 
-            onClick={() => {
-              if (confirm("Are you sure you want to reset and clear your onboarding data?")) {
-                localStorage.removeItem("the99cart_onboarding_draft");
-                setData(DEFAULT_DATA);
-                setStep(1);
-                setSlugAvailable(null);
-              }
-            }} 
-            className="text-muted hover:text-foreground font-bold hover:underline"
-          >
-            Reset Draft
-          </button>
+      {/* Footer */}
+      {step < 6 && (
+        <div className="w-full border-t border-slate-800/40 bg-slate-900/20 py-4">
+          <div className="max-w-4xl mx-auto px-4 flex justify-between items-center text-xs">
+            <span className="text-slate-500">Draft saved to browser local session</span>
+            <button 
+              onClick={() => {
+                if (confirm("Reset onboarding data? All drafts will be permanently cleared.")) {
+                  localStorage.removeItem("the99cart_onboarding_draft");
+                  setData(DEFAULT_DATA);
+                  setStep(1);
+                  setSlugAvailable(null);
+                }
+              }} 
+              className="text-slate-500 hover:text-slate-300 font-bold hover:underline cursor-pointer"
+            >
+              Reset Draft
+            </button>
+          </div>
         </div>
-      </div>
-
+      )}
     </div>
   );
 }
@@ -728,10 +725,10 @@ function OnboardingContent() {
 export default function OnboardingPage() {
   return (
     <Suspense fallback={
-      <div className="flex min-h-screen items-center justify-center bg-background">
+      <div className="flex min-h-screen items-center justify-center bg-slate-950">
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="w-10 h-10 animate-spin text-secondary" />
-          <p className="text-sm font-bold text-muted">Mounting store provisioning client...</p>
+          <p className="text-sm font-bold text-slate-500">Mounting client wizard modules...</p>
         </div>
       </div>
     }>

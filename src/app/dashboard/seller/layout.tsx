@@ -5,9 +5,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { 
-  Menu, Search, Bell, MessageSquare, Zap, Moon, Sun, ChevronDown,
-  LayoutDashboard, ShoppingBag, Package, Users, PieChart,
-  CreditCard, DollarSign, Tag, Star, LifeBuoy, Store, User, AlertCircle, HelpCircle, LogOut
+  Menu, Search, Bell, MessageSquare, Zap, Moon, Sun, ChevronDown, LogOut,
+  Home, LayoutDashboard, Package, ShoppingCart, Store, LineChart, 
+  CreditCard, Gift, Megaphone, Users, GraduationCap, Plug, Settings
 } from "lucide-react";
 
 export default function SellerDashboardLayout({ children }: { children: React.ReactNode }) {
@@ -15,6 +15,18 @@ export default function SellerDashboardLayout({ children }: { children: React.Re
   const pathname = usePathname();
   const { logout, user } = useAuth();
   const [storeProfile, setStoreProfile] = useState<any>(null);
+  const [useDummyData, setUseDummyData] = useState(false);
+
+  useEffect(() => {
+    setUseDummyData(localStorage.getItem("use_dummy_data") === "true");
+  }, []);
+
+  const toggleDummyData = () => {
+    const nextVal = !useDummyData;
+    setUseDummyData(nextVal);
+    localStorage.setItem("use_dummy_data", nextVal ? "true" : "false");
+    window.dispatchEvent(new Event("dummy_data_toggle"));
+  };
 
   useEffect(() => {
     const fetchStoreProfile = async () => {
@@ -42,26 +54,19 @@ export default function SellerDashboardLayout({ children }: { children: React.Re
 
   const sidebarLinks = [
     { section: "Main", items: [
-      { name: "Dashboard", href: "/dashboard/seller", icon: LayoutDashboard },
+      { name: "Getting Started", href: "/dashboard/seller", icon: Home },
+      { name: "Dashboard", href: "/dashboard/seller/overview", icon: LayoutDashboard },
       { name: "Products", href: "/dashboard/seller/products", icon: Package },
-      { name: "Orders", href: "/dashboard/seller/orders", icon: ShoppingBag },
+      { name: "Orders", href: "/dashboard/seller/orders", icon: ShoppingCart },
+      { name: "Store Builder", href: "/dashboard/seller/store-builder", icon: Store },
+      { name: "Analytics", href: "/dashboard/seller/analytics", icon: LineChart },
+      { name: "Payments", href: "/dashboard/seller/payments", icon: CreditCard },
+      { name: "Rewards", href: "/dashboard/seller/rewards", icon: Gift },
+      { name: "Marketing", href: "/dashboard/seller/marketing", icon: Megaphone },
       { name: "Customers", href: "/dashboard/seller/customers", icon: Users },
-      { name: "Analytics", href: "/dashboard/seller/analytics", icon: PieChart },
-    ]},
-    { section: "Finance", items: [
-      { name: "Transactions", href: "/dashboard/seller/transactions", icon: CreditCard },
-      { name: "Withdrawals", href: "/dashboard/seller/withdrawals", icon: DollarSign },
-    ]},
-    { section: "Engagement", items: [
-      { name: "Coupons", href: "/dashboard/seller/coupons", icon: Tag },
-      { name: "Reviews", href: "/dashboard/seller/reviews", icon: Star },
-      { name: "Support", href: "/dashboard/seller/support", icon: LifeBuoy },
-    ]},
-    { section: "Store", items: [
-      { name: "Store Settings", href: "/dashboard/seller/store-settings", icon: Store },
-      { name: "Profile", href: "/dashboard/seller/profile", icon: User },
-      { name: "Notifications", href: "/dashboard/seller/notifications", icon: AlertCircle },
-      { name: "Help Center", href: "/dashboard/seller/help", icon: HelpCircle },
+      { name: "Learning & Support", href: "/dashboard/seller/support", icon: GraduationCap },
+      { name: "Integrations", href: "/dashboard/seller/integrations", icon: Plug },
+      { name: "Settings", href: "/dashboard/seller/settings", icon: Settings },
     ]},
   ];
 
@@ -189,6 +194,19 @@ export default function SellerDashboardLayout({ children }: { children: React.Re
                 <Store className="w-4 h-4" /> View Store
               </a>
             )}
+            
+            {/* Dummy Data Toggle */}
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-border bg-light-bg/40">
+              <span className="text-[10px] font-black text-muted uppercase tracking-widest whitespace-nowrap">Dummy Data</span>
+              <button 
+                onClick={toggleDummyData}
+                title="Toggle mock testing data across sections"
+                className={`w-9 h-5.5 rounded-full p-0.5 transition-colors duration-200 relative flex items-center ${useDummyData ? 'bg-primary' : 'bg-slate-200'}`}
+              >
+                <div className={`bg-white w-4.5 h-4.5 rounded-full shadow-md transform transition-transform duration-200 ${useDummyData ? 'translate-x-3.5' : 'translate-x-0'}`} />
+              </button>
+            </div>
+
             <button className="hidden sm:flex items-center gap-2 px-3 py-2 rounded-xl bg-primary/10 text-primary font-bold text-sm hover:bg-primary/20 transition-colors">
               <Zap className="w-4 h-4" /> Quick Actions
             </button>
